@@ -10,9 +10,10 @@ import { Button } from "@/components/Button";
 import { TextInput } from "@/components/TextInput";
 import { Logo } from "@/components/Logo";
 import { supabase } from "@/lib/supabaseBrowser";
-import { normalizeRoomId } from "@/lib/roomCode";
+import { generateRoomId, normalizeRoomId } from "@/lib/roomCode";
 import { getOrCreatePlayerId } from "@/lib/playerId";
 import { formatAppError } from "@/lib/errors";
+import { BOT_PLAYER_ID } from "@/lib/bot";
 
 export default function JoinPage() {
   const router = useRouter();
@@ -70,6 +71,31 @@ export default function JoinPage() {
     }
   }, [normalizedJoinCode, router]);
 
+  const onPlayBot = useCallback(async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const pid = getOrCreatePlayerId();
+      const roomId = generateRoomId();
+
+      const { error: insertError } = await supabase.schema("public").from("rooms").insert({
+        id: roomId,
+        p1_id: pid,
+        p2_id: BOT_PLAYER_ID,
+        status: "setup"
+      });
+
+      if (insertError) throw insertError;
+
+      router.push(`/room/${roomId}`);
+    } catch (e) {
+      console.error("Create bot room failed", e);
+      setError(formatAppError(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [router]);
+
   return (
     <Screen>
       <div className={styles.root}>
@@ -95,6 +121,12 @@ export default function JoinPage() {
         <div className={styles.joinAction}>
           <Button onClick={onJoin} disabled={busy} variant="greenSolid" size="md">
             JOIN
+          </Button>
+        </div>
+
+        <div className={styles.botAction}>
+          <Button onClick={onPlayBot} disabled={busy} variant="orangeOutline" size="md">
+            PLAY WITH BOT
           </Button>
         </div>
 

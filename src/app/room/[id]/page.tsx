@@ -15,6 +15,7 @@ import { getOrCreatePlayerId } from "@/lib/playerId";
 import type { Feedback, RoomRow, Turn } from "@/lib/types";
 import { clampGuess, otherTurn, validateFeedback } from "@/lib/game";
 import { formatAppError } from "@/lib/errors";
+import { BOT_PLAYER_ID, randomSecretValue } from "@/lib/bot";
 
 type RoomChangePayload = { new: unknown };
 
@@ -29,6 +30,55 @@ type Range = {
   min: number;
   max: number;
 };
+
+type StoredBotRange = {
+  min: number;
+  max: number;
+};
+
+function botRangeStorageKey(roomId: string) {
+  return `range:bot:${roomId}`;
+}
+
+function readBotRange(roomId: string): StoredBotRange {
+  if (typeof window === "undefined") return { min: 1, max: 100 };
+  try {
+    const raw = window.localStorage.getItem(botRangeStorageKey(roomId));
+    if (!raw) return { min: 1, max: 100 };
+    const parsed = JSON.parse(raw) as Partial<StoredBotRange>;
+    const min = typeof parsed.min === "number" ? parsed.min : 1;
+    const max = typeof parsed.max === "number" ? parsed.max : 100;
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return { min: 1, max: 100 };
+    return { min: clampTo100(min), max: clampTo100(max) };
+  } catch {
+    return { min: 1, max: 100 };
+  }
+}
+
+function writeBotRange(roomId: string, next: StoredBotRange) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(botRangeStorageKey(roomId), JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearBotRange(roomId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(botRangeStorageKey(roomId));
+  } catch {
+    // ignore
+  }
+}
+
+function pickMidGuess(range: StoredBotRange): number {
+  const min = clampTo100(range.min);
+  const max = clampTo100(range.max);
+  if (min >= max) return min;
+  return clampTo100(Math.floor((min + max) / 2));
+}
 
 function clampTo100(n: number) {
   return Math.max(1, Math.min(100, n));
@@ -78,6 +128,9 @@ export default function RoomPage() {
   const lastMoveKeyRef = useRef<string>("");
   const [ranges, setRanges] = useState<Record<Turn, Range>>(() => initialRanges());
 
+  const botBusyRef = useRef(false);
+  const botMemoryKeyRef = useRef<string>("");
+
 
   useEffect(() => {
     void (async () => {
@@ -96,6 +149,22 @@ export default function RoomPage() {
       }
     })();
   }, [roomId]);
+
+  const isBotOpponent = useMemo(() => {
+    if (!room) return false;
+    return room.p2_id === BOT_PLAYER_ID && room.p1_id != null && room.p1_id !== BOT_PLAYER_ID;
+  }, [room]);
+
+  // Reset bot memory when the room is reset.
+  useEffect(() => {
+    if (!room) return;
+    if (!isBotOpponent) return;
+
+    if (room.status === "waiting" || room.status === "setup") {
+      botMemoryKeyRef.current = "";
+      clearBotRange(room.id);
+    }
+  }, [isBotOpponent, room]);
 
   useEffect(() => {
     return () => {
@@ -148,6 +217,33 @@ export default function RoomPage() {
     if (!room) return null;
     return otherTurn(room.current_turn);
   }, [room]);
+
+  // BOT: auto-select its secret during setup.
+  useEffect(() => {
+    if (!room) return;
+    if (!isBotOpponent) return;
+    if (room.status !== "setup") return;
+    if (room.p2_secret != null) return;
+    if (botBusyRef.current) return;
+
+    botBusyRef.current = true;
+    void (async () => {
+      try {
+        const secret = randomSecretValue();
+        const { error: updateErr } = await supabase
+          .schema("public")
+          .from("rooms")
+          .update({ p2_secret: secret })
+          .eq("id", room.id);
+
+        if (updateErr) throw updateErr;
+      } catch (e) {
+        console.error("Bot set secret failed", e);
+      } finally {
+        botBusyRef.current = false;
+      }
+    })();
+  }, [isBotOpponent, room]);
 
   const mySecret = useMemo(() => {
     if (!room || !role) return null;
@@ -261,6 +357,126 @@ export default function RoomPage() {
       return next;
     });
   }, [room]);
+
+  // BOT: update its guess range when its last guess gets feedback.
+  useEffect(() => {
+    if (!room) return;
+    if (!isBotOpponent) return;
+    if (room.last_guess == null) return;
+    if (room.last_feedback == null) return;
+    if (
+      room.last_feedback !== "higher" &&
+      room.last_feedback !== "lower" &&
+      room.last_feedback !== "correct"
+    ) {
+      return;
+    }
+
+    const key = `bot:${room.last_guess}:${room.last_feedback}:${room.status}:${room.current_turn}`;
+    if (key === botMemoryKeyRef.current) return;
+    botMemoryKeyRef.current = key;
+
+    const feedback = room.last_feedback;
+    const attacker: Turn =
+      feedback === "correct" && room.status === "finished"
+        ? room.current_turn
+        : otherTurn(room.current_turn);
+
+    if (attacker !== "p2") return;
+
+    const guess = clampTo100(room.last_guess as number);
+    const prev = readBotRange(room.id);
+    let next: StoredBotRange = prev;
+
+    if (feedback === "higher") {
+      next = { min: Math.max(prev.min, guess + 1), max: prev.max };
+    } else if (feedback === "lower") {
+      next = { min: prev.min, max: Math.min(prev.max, guess - 1) };
+    } else if (feedback === "correct") {
+      next = { min: guess, max: guess };
+    }
+
+    // Keep it sane.
+    next = { min: clampTo100(next.min), max: clampTo100(next.max) };
+    if (next.min > next.max) {
+      next = { min: 1, max: 100 };
+    }
+    writeBotRange(room.id, next);
+  }, [isBotOpponent, room]);
+
+  // BOT: defend when the human guesses the bot's secret.
+  useEffect(() => {
+    if (!room) return;
+    if (!isBotOpponent) return;
+    if (room.status !== "playing") return;
+    if (room.last_guess == null) return;
+    if (room.last_feedback != null) return;
+    if (room.p2_secret == null) return;
+
+    const defender = otherTurn(room.current_turn);
+    if (defender !== "p2") return;
+    if (botBusyRef.current) return;
+
+    botBusyRef.current = true;
+    void (async () => {
+      try {
+        const secret = clampGuess(room.p2_secret as number);
+        const guess = clampGuess(room.last_guess as number);
+
+        const feedback: Feedback =
+          guess === secret ? "correct" : guess < secret ? "higher" : "lower";
+
+        const nextPatch: Partial<RoomRow> =
+          feedback === "correct"
+            ? { last_feedback: "correct", status: "finished" }
+            : { last_feedback: feedback, current_turn: "p2" };
+
+        const { error: updateErr } = await supabase
+          .schema("public")
+          .from("rooms")
+          .update(nextPatch)
+          .eq("id", room.id);
+
+        if (updateErr) throw updateErr;
+      } catch (e) {
+        console.error("Bot defend failed", e);
+      } finally {
+        botBusyRef.current = false;
+      }
+    })();
+  }, [isBotOpponent, room]);
+
+  // BOT: guess the human's secret when it's the bot's turn.
+  useEffect(() => {
+    if (!room) return;
+    if (!isBotOpponent) return;
+    if (room.status !== "playing") return;
+    if (room.current_turn !== "p2") return;
+
+    const ready = room.last_guess == null || room.last_feedback != null;
+    if (!ready) return;
+    if (botBusyRef.current) return;
+
+    const range = readBotRange(room.id);
+    const guess = pickMidGuess(range);
+
+    botBusyRef.current = true;
+    void (async () => {
+      try {
+        const { error: updateErr } = await supabase
+          .schema("public")
+          .from("rooms")
+          .update({ last_guess: guess, last_feedback: null })
+          .eq("id", room.id);
+
+        if (updateErr) throw updateErr;
+      } catch (e) {
+        console.error("Bot guess failed", e);
+      } finally {
+        botBusyRef.current = false;
+      }
+    })();
+  }, [isBotOpponent, room]);
 
   const myRangeHint = useMemo(() => {
     if (!room || !role) return null;
