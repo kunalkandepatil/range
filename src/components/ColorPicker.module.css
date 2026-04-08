@@ -1,0 +1,71 @@
+.wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  font-family: var(--font-ui), sans-serif;
+  font-size: 18px;
+  color: #fff;
+  opacity: 0.9;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.2);
+  padding: 0;
+  cursor: pointer;
+  box-shadow:
+    0 10px 0 rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(255, 255, 255, 0.08);
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms ease,
+    filter 140ms ease;
+}
+
+.swatch:active {
+  transform: translateY(2px);
+}
+
+.selected {
+  border-color: rgba(255, 255, 255, 0.55);
+  transform: scale(1.12);
+  filter: brightness(1.06) saturate(1.1);
+}
+
+.selected::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.62);
+  border-left-color: rgba(255, 255, 255, 0.28);
+  animation: spin 900ms linear infinite;
+  pointer-events: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swatch {
+    transition: none;
+  }
+
+  .selected::after {
+    animation: none;
+  }
+}

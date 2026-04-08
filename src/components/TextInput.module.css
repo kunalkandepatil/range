@@ -1,0 +1,41 @@
+.input {
+  width: 100%;
+  border: 0;
+  background: var(--color-panel);
+  color: var(--pure-white);
+  border-radius: 12px;
+  padding: 12px 14px;
+  outline: none;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.input:focus {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.pill {
+  height: 76px;
+  border-radius: 38px;
+  padding: 0 18px;
+  text-align: center;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 35px;
+  letter-spacing: 15.4px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.number {
+  height: 76px;
+  border-radius: 38px;
+  padding: 0 18px;
+  text-align: center;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 35px;
+  letter-spacing: 15.4px;
+}

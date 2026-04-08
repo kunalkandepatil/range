@@ -1,0 +1,94 @@
+.button {
+  width: 314px;
+  max-width: 100%;
+  height: 76px;
+  min-height: 76px;
+  border-radius: 38px;
+  border: 1px solid transparent;
+  font-family: var(--font-ui), sans-serif;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.button:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.button:not(:disabled):hover {
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+}
+
+.button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+
+  .button:not(:disabled):active,
+  .button:not(:disabled):hover {
+    transform: none;
+    filter: none;
+  }
+}
+
+.md {
+  font-size: 35px;
+}
+
+.lg {
+  font-size: 35px;
+}
+
+.orangeSolid {
+  background: var(--color-orange);
+  color: var(--pure-white);
+}
+
+.orangeOutline {
+  background: transparent;
+  color: var(--color-orange);
+  border-color: var(--color-orange);
+}
+
+.greenSolid {
+  background: var(--color-green);
+  color: var(--pure-white);
+}
+
+.redSolid {
+  background: var(--color-red);
+  color: var(--pure-white);
+}
+
+.neutralSolid {
+  background: var(--color-panel);
+  color: var(--pure-white);
+}

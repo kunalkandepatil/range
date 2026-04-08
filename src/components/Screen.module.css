@@ -1,0 +1,64 @@
+.main {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  overflow: hidden;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.frame {
+  width: min(412px, 100%);
+  height: min(917px, 100dvh);
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  background: var(--color-bg);
+  animation: screenIn 220ms ease-out both;
+}
+
+@media (min-width: 768px) {
+  .main {
+    padding: 10px;
+    background: var(--color-panel);
+  }
+
+  .frame {
+    width: min(560px, 100%);
+    height: 100%;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+@media (min-width: 1280px) {
+  .main {
+    padding: 10px;
+  }
+
+  .frame {
+    width: min(560px, 100%);
+    height: 100%
+  }
+}
+
+@keyframes screenIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    animation: none;
+  }
+}

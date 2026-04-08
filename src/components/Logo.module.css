@@ -1,0 +1,31 @@
+.logo {
+  font-family: var(--font-display), sans-serif;
+  text-align: center;
+  line-height: 1;
+  position: relative;
+  user-select: none;
+}
+
+.lg {
+  font-size: 55px;
+}
+
+.md {
+  font-size: 44px;
+}
+
+.front {
+  position: relative;
+  z-index: 2;
+  color: var(--color-orange);
+}
+
+.shadow {
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  transform: translateX(-50%);
+  z-index: 1;
+  color: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}

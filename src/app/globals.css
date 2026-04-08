@@ -1,0 +1,71 @@
+:root {
+  /* Figma palette */
+  --color-bg: #3737c5;
+  --color-panel: #292992;
+  --color-orange: #ff8800;
+  --color-green: #44cd00;
+  --color-red: #ff5053;
+
+  --pure-white: #ffffff;
+
+  /* Back-compat (existing code may still reference these) */
+  --neon-green: var(--color-orange);
+  --deep-red: var(--color-red);
+  --accent-orange: var(--color-orange);
+
+  /* Player identity colors (left in place for game logic; not surfaced in new UI) */
+  --player-c1: #44cd00;
+  --player-c2: #ff8800;
+  --player-c3: #ff5053;
+  --player-c4: #292992;
+  --player-c5: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--pure-white);
+  background: var(--color-bg);
+  font-family: var(--font-body), system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Shared utilities used by the new Figma UI */
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: rgba(255, 255, 255, 0.95);
+  animation: spin 850ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

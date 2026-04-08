@@ -1,0 +1,41 @@
+.layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  top: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.piece {
+  position: absolute;
+  bottom: 0;
+  border-radius: 2px;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  animation-name: burst;
+  animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), -120vh, 0) rotate(var(--rot));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    animation: none;
+    opacity: 0;
+  }
+}
