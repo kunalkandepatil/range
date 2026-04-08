@@ -1,3 +1,5 @@
+![banner](https://raw.githubusercontent.com/kunalkandepatil/.github/refs/heads/main/assets/range-banner.jpg)
+
 # Range (Higher / Lower)
 
 A simple, fast, **2‑player multiplayer number guessing game** built with Next.js + Supabase.
